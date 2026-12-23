@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ইস্যু ট্র্যাকার</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#667;--bd:#dde1e6;--pr:#1f6f4a;--pt:#fff;--wa:#b45309}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--card:#1e2227;--tx:#e8eaed;--mu:#9aa3ad;--bd:#343a41;--pr:#3fa874;--pt:#06140d;--wa:#f59e0b}}
+:root[data-theme="dark"]{--bg:#15181c;--card:#1e2227;--tx:#e8eaed;--mu:#9aa3ad;--bd:#343a41;--pr:#3fa874;--pt:#06140d;--wa:#f59e0b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Noto Sans Bengali","Segoe UI",sans-serif;padding:14px;max-width:760px;margin:0 auto}
+h1{font-size:20px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+button,.btn{background:var(--pr);color:var(--pt);border:0;border-radius:8px;padding:10px 14px;font-size:15px;cursor:pointer}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button:disabled{opacity:.5}
+input,textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;font-family:inherit}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+@media (max-width:480px){.grid{grid-template-columns:1fr}}
+.msg{font-size:14px;margin:8px 0}.warn{color:var(--wa)}
+img.prev{max-width:100%;max-height:200px;border-radius:8px;margin-top:8px}
+.item{border-top:1px solid var(--bd);padding:10px 0}.item button{padding:6px 10px;font-size:13px;flex:0 0 auto}
+.item b{color:var(--pr)}.item small{color:var(--mu);display:block}
+.tw{overflow-x:auto}
+</style>
+</head>
+<body>
+<h1>📋 ইস্যু ট্র্যাকার — স্ক্রিনশট থেকে এক্সেল</h1>
+
+<div class="card">
+  <b>১. স্ক্রিনশট আপলোড</b>
+  <div class="row" style="margin-top:8px">
+    <input type="file" id="file" accept="image/*">
+    <button id="ext" disabled>তথ্য বের করুন</button>
+  </div>
+  <img id="prev" class="prev" hidden>
+  <div id="st" class="msg"></div>
+</div>
+
+<div class="card" id="formCard">
+  <b>২. তথ্য যাচাই, হাতে লেখা/আপডেট ও সংরক্ষণ</b><div class="msg" style="color:var(--mu)">স্ক্রিনশট ছাড়াও এখানে সরাসরি লিখে নতুন ইস্যু যোগ বা পুরোনো ইস্যুর যেকোনো ঘর বদলানো যায়। ইস্যু নাম্বার লিখলেই আগের রেকর্ড আছে কিনা দেখাবে।</div>
+  <div id="mode" class="msg"></div>
+  <div class="grid" id="form"></div>
+  <div class="row" style="margin-top:12px">
+    <button id="save">সংরক্ষণ / আপডেট</button>
+    <button id="clr" class="sec">নতুন / খালি ফর্ম</button>
+  </div>
+</div>
+
+<div class="card">
+  <b>সারসংক্ষেপ</b>
+  <div id="dash" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+  <b>৩. ইস্যু নাম্বার দিয়ে খুঁজুন</b>
+  <input id="q" class="sf" placeholder="ইস্যু নাম্বার (যেমন DHBL-18894) বা যেকোনো শব্দ" style="margin-top:8px">
+  <div class="grid">
+    <div><label>একাউন্ট নাম্বার</label><input id="s_acc" class="sf"></div>
+    <div><label>RRN নাম্বার</label><input id="s_rrn" class="sf"></div>
+    <div><label>Amount</label><input id="s_amt" class="sf" placeholder="যেমন 327670"></div>
+    <div><label>Dispute Date (Created তারিখ)</label><input id="s_date" class="sf" type="date"></div>
+  </div>
+  <div class="row" style="margin-top:8px"><button class="sec" id="sclr" style="flex:0 0 auto">সার্চ মুছুন</button></div>
+  <div id="list"></div>
+</div>
+
+<div class="card">
+  <b>৪. এক্সেল</b>
+  <div class="row" style="margin-top:8px">
+    <button id="exp">⬇ এক্সেল ডাউনলোড</button>
+    <label class="btn sec" style="margin:0;text-align:center;border:1px solid var(--bd);background:transparent;color:var(--tx)">⬆ এক্সেল ইমপোর্ট<input type="file" id="imp" accept=".xlsx,.xls,.csv" hidden></label>
+  </div>
+  <div class="msg" style="color:var(--mu)">ডেটা এই ব্রাউজারে জমা থাকে। নিয়মিত এক্সেল ডাউনলোড করে রাখুন; অন্য ডিভাইসে ইমপোর্ট করে চালিয়ে যেতে পারবেন।</div>
+  <div class="row" style="margin-top:8px"><button class="sec" id="jexp">💾 ব্যাকআপ (.json)</button><label class="btn sec" style="margin:0;text-align:center;border:1px solid var(--bd);background:transparent;color:var(--tx)">♻ রিস্টোর<input type="file" id="jimp" accept=".json" hidden></label></div>
+  <div id="cnt" class="msg"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const F=[["issue","ইস্যু নাম্বার (যেমন DHBL-18894)"],["account_no","একাউন্ট নাম্বার (হাতে দিন)"],["organization","ব্যাংক (Organization)"],["type","Type"],["counter_bank","Counter Bank Name"],["rrn","RRN"],["amount","Amount"],["status","Status"],["assignee","Assignee"],["reporter","Reporter"],["created","Created"],["updated","Updated"],["tran_date","Tran Date"],["description","Description"]];
+const KEY="issues_v1";
+let data={};
+try{data=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){data={}}
+const $=id=>document.getElementById(id);
+let blob=null,sample=null;
+
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function norm(s){return String(s||"").trim().toUpperCase()}
+
+function inp(k){
+  if(k==="description")return `<textarea id="f_${k}" rows="3"></textarea>`;
+  if(k==="type")return `<select id="f_type" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px"></select><input id="f_type_new" placeholder="নতুন টাইপের নাম লিখুন" hidden style="margin-top:6px">`;
+  if(k==="account_no")return `<input id="f_${k}" inputmode="numeric" placeholder="যেমন 1234567890" style="border-color:var(--pr)">`;
+  return `<input id="f_${k}">`}
+let TYPES;try{TYPES=JSON.parse(localStorage.getItem("types_v1")||"null")}catch(e){}
+if(!Array.isArray(TYPES)||!TYPES.length)TYPES=["IBFT Reversal","Fees Collection","Chargeback Claim"];
+const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+function saveTypes(){try{localStorage.setItem("types_v1",JSON.stringify(TYPES))}catch(e){}}
+function buildTypeSel(){const sel=$("f_type"),cur=sel.value;sel.innerHTML='<option value="">— টাইপ বাছাই করুন —</option>'+TYPES.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")+'<option value="__new__">➕ নতুন টাইপ যোগ করুন…</option>';sel.value=TYPES.includes(cur)?cur:""}
+function addType(v){v=(v||"").trim();if(!v)return"";const ex=TYPES.find(t=>t.toLowerCase()===v.toLowerCase());if(ex)return ex;TYPES.push(v);saveTypes();buildTypeSel();return v}
+$("form").innerHTML=F.map(([k,l])=>`<div style="${k==='description'?'grid-column:1/-1':''}"><label>${l}</label>${inp(k)}</div>`).join("");
+buildTypeSel();
+$("f_type").onchange=()=>{$("f_type_new").hidden=$("f_type").value!=="__new__"};
+Object.keys(data).forEach(k=>addType(data[k].type));
+
+function fill(o){F.forEach(([k])=>{if(k==="type"){const t=addType(o.type);$("f_type").value=t;$("f_type_new").hidden=true;$("f_type_new").value=""}else $("f_"+k).value=o[k]||""});modeCheck()}
+function read(){const o={};F.forEach(([k])=>o[k]=$("f_"+k).value.trim());if(o.type==="__new__")o.type=addType($("f_type_new").value);return o}
+function modeCheck(){
+  const k=norm($("f_issue").value);
+  $("mode").innerHTML=!k?'':data[k]?'<span class="warn">⚠ এই ইস্যু আগে থেকেই আছে — সংরক্ষণ করলে আপডেট হবে।</span> <button class="sec" id="ld" style="padding:4px 10px;font-size:13px">সংরক্ষিত তথ্য লোড করুন</button>':'নতুন ইস্যু — সংরক্ষণ করলে যোগ হবে।';
+}
+$("f_issue").addEventListener("input",modeCheck);
+
+const iso=s=>{const m=String(s||"").match(/(\d{1,2})[\/\-\s.]([A-Za-z]{3,9}|\d{1,2})[\/\-\s.,]+(\d{2,4})/);if(!m)return"";let d=+m[1],mo=m[2],y=+m[3];mo=isNaN(mo)?"jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf(mo.slice(0,3).toLowerCase())+1:+mo;if(!mo)return"";if(y<100)y+=2000;return y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0")};
+const digits=s=>String(s||"").replace(/[^0-9.]/g,"");
+function render(){
+  const q=norm($("q").value),A=norm($("s_acc").value),R=norm($("s_rrn").value).replace(/\s/g,""),M=digits($("s_amt").value),D=$("s_date").value;
+  const keys=Object.keys(data).filter(k=>{const d=data[k];
+    if(q&&!(k.includes(q)||Object.values(d).some(v=>norm(v).includes(q))))return false;
+    if(A&&!norm(d.account_no).includes(A))return false;
+    if(R&&!norm(d.rrn).replace(/\s/g,"").includes(R))return false;
+    if(M&&!digits(d.amount).includes(M))return false;
+    if(D&&iso(d.created)!==D&&!String(d.created||"").includes(D))return false;
+    return true});
+  keys.sort((a,b)=>(data[b]._ts||0)-(data[a]._ts||0));
+  $("list").innerHTML=keys.length?keys.slice(0,50).map(k=>{const d=data[k];const e_=v=>esc(v||"");return `<div class="item" data-k="${esc(k)}"><b>${esc(k)}</b> — ${e_(d.status)}<small>A/C ${e_(d.account_no)||"-"} · RRN ${e_(d.rrn)||"-"} · ${e_(d.counter_bank)} · ${e_(d.amount)}</small><div class="row" style="margin-top:6px"><button class="sec" data-act="edit">✏ এডিট</button><button class="sec" data-act="del">🗑 মুছুন</button></div></div>`}).join(""):'<div class="msg">কিছু পাওয়া যায়নি।</div>';
+  summary();$("cnt").textContent="দেখাচ্ছে: "+keys.length+" / মোট ইস্যু: "+Object.keys(data).length;
+}
+document.querySelectorAll(".sf").forEach(e=>e.addEventListener("input",render));$("sclr").onclick=()=>{document.querySelectorAll(".sf").forEach(e=>e.value="");render()};
+$("list").addEventListener("click",e=>{
+  const it=e.target.closest(".item");if(!it)return;const k=it.dataset.k,act=e.target.dataset.act;
+  if(act==="del"){if(confirm(k+" মুছে ফেলবেন?")){delete data[k];persist();render();$("st").textContent="🗑 "+k+" মুছে ফেলা হয়েছে।"}return}
+  fill(data[k]);$("st").textContent="✏ "+k+" ফর্মে খোলা হয়েছে — বদলে সংরক্ষণ চাপুন।";$("formCard").scrollIntoView({behavior:"smooth"});
+});
+$("mode").addEventListener("click",e=>{if(e.target.id==="ld"){const k=norm($("f_issue").value);if(data[k])fill(data[k])}});
+
+$("save").onclick=()=>{
+  const o=read();const k=norm(o.issue);
+  if(!k){alert("ইস্যু নাম্বার ছাড়া সংরক্ষণ করা যাবে না।");return}
+  const dp=dupes(o);if(dp.length&&!confirm("একই RRN আগে থেকে আছে: "+dp.join(", ")+"। তবু সংরক্ষণ করবেন?"))return;
+  if(!o.account_no&&!(data[k]&&data[k].account_no)&&!confirm("একাউন্ট নাম্বার দেওয়া হয়নি। তবু সংরক্ষণ করবেন?"))return
+  o.issue=k;
+  const had=!!data[k];
+  data[k]=Object.assign({},data[k]||{},Object.fromEntries(Object.entries(o).filter(([,v])=>v!=="")),{_ts:Date.now()});
+  persist();render();$("st").textContent=had?"✅ "+k+" আপডেট হয়েছে।":"✅ "+k+" যোগ হয়েছে।";
+  fill(data[k]);
+};
+$("clr").onclick=()=>fill({});
+
+$("file").onchange=e=>{
+  blob=e.target.files[0]||null;$("ext").disabled=!blob;
+  if(blob){$("prev").src=URL.createObjectURL(blob);$("prev").hidden=false}
+};
+
+$("ext").onclick=async()=>{
+  $("ext").disabled=true;$("st").textContent="পড়ছি…";
+  try{
+    if(!window.claude){await ocrExtract();return}
+    sample=sample||await claude.use("sample");
+    if(!sample){$("st").textContent="এই ভিউতে স্ক্রিনশট পড়া সম্ভব নয় — হাতে লিখুন।";return}
+    const prompt=`এই স্ক্রিনশট একটি ইস্যু ট্র্যাকারের পেজ। ছবিটি হেলানো/ঝাপসা হতে পারে। শুধু JSON অবজেক্ট দাও, অন্য কিছু নয়। কী গুলো: issue (ব্রেডক্রাম্বের কী, যেমন DHBL-18894), organization (ব্যাংকের নাম, যেমন Dhaka Bank Ltd), type, counter_bank (Counter Bank Name), rrn, amount, status, assignee, reporter, created, updated, tran_date, description। যা পড়া যায় না তা খালি স্ট্রিং "" রাখো, অনুমান করো না। সংখ্যা ও তারিখ যেভাবে আছে সেভাবেই লেখো।`;
+    const r=await sample.json(prompt,{images:[blob],modelTier:"default",cache:false});
+    const o={};F.forEach(([k])=>o[k]=String(r[k]??"").trim());
+    const ex=data[norm(o.issue)];
+    fill(ex?Object.assign({},ex,Object.fromEntries(Object.entries(o).filter(([,v])=>v))):o);
+    $("st").textContent="✅ তথ্য পাওয়া গেছে — যাচাই করে সংরক্ষণ চাপুন।";
+    $("formCard").scrollIntoView({behavior:"smooth"});
+  }catch(e){$("st").textContent="ত্রুটি: "+(e&&e.message||e.code||"অজানা")}
+  finally{$("ext").disabled=!blob}
+};
+
+$("exp").onclick=async()=>{
+  const rows=Object.values(data).map(d=>{const r={};F.forEach(([k])=>r[k]=d[k]||"");return r});
+  if(!rows.length){alert("এখনো কোনো ডেটা নেই।");return}
+  const ws=XLSX.utils.json_to_sheet(rows,{header:F.map(f=>f[0])});
+  ws["!cols"]=F.map(([k])=>({wch:k==="description"?60:18}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Issues");
+  const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  const b=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  try{const dl=await claude.use("downloads");if(!dl)throw 0;await dl.save({filename:"issues.xlsx",data:b})}
+  catch(e){if(e&&e.code==="declined")return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="issues.xlsx";a.click()}
+};
+
+$("imp").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const wb=XLSX.read(await f.arrayBuffer());
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
+    let n=0;rows.forEach(r=>{const k=norm(r.issue);if(k){data[k]=Object.assign({},data[k]||{},r,{issue:k,_ts:Date.now()});n++}});
+    Object.keys(data).forEach(k=>addType(data[k].type));persist();render();$("st").textContent="✅ "+n+"টি রেকর্ড ইমপোর্ট হয়েছে।";
+  }catch(err){$("st").textContent="ইমপোর্ট ব্যর্থ: "+err.message}
+  e.target.value="";
+};
+
+/* ===== v2: OCR, ড্যাশবোর্ড, ব্যাকআপ, ডুপ্লিকেট সতর্কতা ===== */
+function ocrParse(t){
+  const o={},g=re=>{const m=t.match(re);return m?m[1].trim():""};
+  o.issue=g(/\b([A-Z]{2,8}-\d{1,7})\b/);
+  o.rrn=g(/\bRRN\s*[:\-]?\s*(\d{6,})/i);
+  o.amount=g(/(?:Tran(?:saction)?\s*)?(?:Amount|Amt)\s*[:\-]?\s*([\d,]+(?:\.\d+)?)/i);
+  o.counter_bank=g(/Counter\s*Bank(?:\s*Name)?\s*[:\-]?\s*([^\n]+)/i);
+  [["type","Type"],["status","Status"],["assignee","Assignee"],["reporter","Reporter"],["created","Created"],["updated","Updated"],["tran_date","Tran\\s*Date"]].forEach(([k,l])=>o[k]=g(new RegExp("\\b"+l+"\\s*:\\s*([^\\n]+?)(?=\\s{2,}|\\s+[A-Z][a-z]+:|\\n|$)","i")));
+  return o;
+}
+function loadTess(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=res;s.onerror=()=>{s.remove();rej(new Error("ইন্টারনেট দরকার"))};document.head.appendChild(s)})}
+async function ocrExtract(){
+  await loadTess();
+  const r=await Tesseract.recognize(blob,"eng"),o=ocrParse(r.data.text||"");
+  const ex=data[norm(o.issue)];
+  F.forEach(([k])=>o[k]=o[k]||"");
+  fill(ex?Object.assign({},ex,Object.fromEntries(Object.entries(o).filter(([,v])=>v))):Object.assign(o,{description:(r.data.text||"").trim()}));
+  $("st").textContent="⚠ OCR দিয়ে পড়া হয়েছে — প্রতিটা ঘর, বিশেষ করে সংখ্যা, ছবির সাথে মিলিয়ে সংরক্ষণ চাপুন।";
+}
+function dupes(o){
+  const k=norm(o.issue),rr=digits(o.rrn);
+  if(!rr)return [];
+  return Object.keys(data).filter(x=>x!==k&&digits(data[x].rrn)===rr);
+}
+function summary(){
+  const c={};let tot=0;
+  Object.values(data).forEach(d=>{const s=d.status||"(খালি)";c[s]=(c[s]||0)+1;tot+=parseFloat(digits(d.amount))||0});
+  $("dash").innerHTML="<div><b>মোট Amount:</b> "+tot.toLocaleString("en-IN")+"</div>"+Object.keys(c).sort((a,b)=>c[b]-c[a]).map(s=>'<button class="sec chip" data-s="'+esc(s)+'">'+esc(s)+" · "+c[s]+"</button>").join(" ");
+}
+$("dash").onclick=e=>{const s=e.target.dataset.s;if(s===undefined)return;$("q").value=s==="(খালি)"?"":s;render()};
+$("jexp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({data,types:TYPES})],{type:"application/json"}));a.download="issues_backup.json";document.body.appendChild(a);a.click();a.remove()};
+$("jimp").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j.data||typeof j.data!=="object")throw new Error("ব্যাকআপ ফাইল নয়");
+    let n=0;Object.keys(j.data).forEach(k=>{const r=j.data[k];if(!data[k]||(r._ts||0)>(data[k]._ts||0)){data[k]=r;n++}});
+    (j.types||[]).forEach(addType);persist();render();$("st").textContent="✅ "+n+"টি রেকর্ড রিস্টোর হয়েছে।";
+  }catch(err){$("st").textContent="রিস্টোর ব্যর্থ: "+err.message}
+};
+render();
+</script>
+</body>
+</html>
